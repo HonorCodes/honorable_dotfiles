@@ -1,0 +1,9 @@
+[Unit]
+Description=Switch theme at midnight, 8am, and 7pm
+
+[Timer]
+OnCalendar=*-*-* 00,08,19:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
