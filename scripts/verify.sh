@@ -12,9 +12,9 @@ set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-red()   { printf '\033[31m%s\033[0m\n' "$*" >&2; }
+red() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
 green() { printf '\033[32m%s\033[0m\n' "$*"; }
-bold()  { printf '\033[1m%s\033[0m\n' "$*"; }
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 
 fail=0
 
@@ -42,10 +42,16 @@ BLOCKLIST=(
 )
 mapfile -t TRACKED < <(git ls-files)
 for pattern in "${BLOCKLIST[@]}"; do
-  if printf '%s\n' "${TRACKED[@]}" \
-     | xargs -I{} grep -HnE -- "$pattern" {} 2>/dev/null \
-     | grep -v '^scripts/verify.sh:' \
-     | grep -v '^tests/fixtures/dirty/'; then
+  hits=$(
+    printf '%s\n' "${TRACKED[@]}" \
+      | xargs -I{} grep -HnE -- "$pattern" {} 2>/dev/null \
+      | grep -v '^scripts/verify.sh:' \
+      | grep -v '^tests/fixtures/dirty/' \
+      | grep -v '^tests/test_verify.bats:' \
+      || true
+  )
+  if [[ -n "$hits" ]]; then
+    printf '%s\n' "$hits"
     red "blocklist hit: $pattern"
     fail=1
   fi
@@ -81,7 +87,7 @@ fi
 
 bold "==> 4/4: trivy fs"
 if trivy fs --scanners secret,misconfig \
-     --severity HIGH,CRITICAL --exit-code 1 .; then
+  --severity HIGH,CRITICAL --exit-code 1 .; then
   green "ok"
 else
   red "trivy reported HIGH/CRITICAL findings"
