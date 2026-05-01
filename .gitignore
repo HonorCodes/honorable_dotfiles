@@ -12,7 +12,8 @@ assets/*.raw.png
 .vscode/
 .idea/
 *~
-.swp
+*.swp
+*.swo
 
 # OS noise
 .DS_Store
