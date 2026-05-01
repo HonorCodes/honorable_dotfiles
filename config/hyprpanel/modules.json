@@ -1,0 +1,23 @@
+{
+  "custom/bat-state": {
+    "icon": {
+      "charging": "󰚥",
+      "not-charging": "󰏤",
+      "full": "󰚥",
+      "discharging": "",
+      "default": ""
+    },
+    "label": "",
+    "tooltip": "{tooltip}",
+    "execute": "$HOME/.local/bin/hyprpanel-bat-state",
+    "interval": 5000,
+    "hideOnEmpty": true
+  },
+  "custom/tlp-battery": {
+    "icon": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
+    "label": "{state_icon}{percentage}% / {threshold}%",
+    "tooltip": "{tooltip}",
+    "execute": "$HOME/.local/bin/hyprpanel-battery",
+    "interval": 5000
+  }
+}
