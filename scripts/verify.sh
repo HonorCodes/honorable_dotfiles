@@ -23,7 +23,6 @@ BLOCKLIST=(
   '/home/honor'
   '/home/gruffelf'
   'gruffelf'
-  'reverie'
   'trevor.forbes'
   'honor.codes'
   'ANTHROPIC_API_KEY'
