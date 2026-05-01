@@ -1,0 +1,266 @@
+#!/usr/bin/bash
+# Time-based theme switcher: midnight (12am-8am) / green (8am-7pm) / purple (7pm-12am)
+# Triggered by systemd timer at 00:00, 08:00, and 19:00, and at login.
+
+set -euo pipefail
+
+HOUR=$(date +%H)
+
+# Midnight = 00:00-07:59, Day = 08:00-18:59, Night = 19:00-23:59
+if ((HOUR >= 0 && HOUR < 8)); then
+  MODE=midnight
+elif ((HOUR >= 19)); then
+  MODE=night
+else
+  MODE=day
+fi
+
+# Allow manual override: theme-switcher day|night|midnight
+# --no-reload: only write configs, don't restart services
+NO_RELOAD=false
+for arg in "${@}"; do
+  case "$arg" in
+    day | night | midnight) MODE="$arg" ;;
+    --no-reload) NO_RELOAD=true ;;
+  esac
+done
+
+# Color definitions
+#              midnight (blue)  day (green)    night (purple)
+#   primary:   #81b8c9          #a6d9a8        #cba6f7
+#   secondary: #6d9bb0          #b4e0b6        #b4befe
+#   rgba:      129,184,201      166,217,168    203,166,247
+
+if [[ "$MODE" == "midnight" ]]; then
+  PRIMARY=81b8c9
+  SECONDARY=6d9bb0
+  RGBA_PRIMARY="129, 184, 201"
+  LABEL="Dark Frost Blue"
+  BORDER_RGB="rgb(81b8c9)"
+  WALLPAPER="$HOME/Pictures/wallpapers/midnight.png"
+  # Workspace gradient: icy frost -> near-black navy
+  WS_GRAD=(81b8c9 6a9db0 548298 3f6880 2d5068 1e3a50 122838)
+  # Opacity: darker/more opaque for late-night readability
+  KITTY_OPACITY=0.72
+  DROPDOWN_OPACITY=0.96
+  WOFI_WIN_ALPHA=0.88
+  WOFI_INPUT_ALPHA=0.92
+elif [[ "$MODE" == "day" ]]; then
+  PRIMARY=a6d9a8
+  SECONDARY=b4e0b6
+  RGBA_PRIMARY="166, 217, 168"
+  LABEL="Dark Pastel Green"
+  BORDER_RGB="rgb(a6d9a8)"
+  WALLPAPER="$HOME/Pictures/wallpapers/day.png"
+  # Workspace gradient: lush -> faint green
+  WS_GRAD=(a6e3a1 7dba82 5a9963 3d7a48 286835 1d5428 153f1e)
+  KITTY_OPACITY=0.5
+  DROPDOWN_OPACITY=0.9
+  WOFI_WIN_ALPHA=0.75
+  WOFI_INPUT_ALPHA=0.8
+else
+  PRIMARY=cba6f7
+  SECONDARY=b4befe
+  RGBA_PRIMARY="203, 166, 247"
+  LABEL="Dark Pastel Purple"
+  BORDER_RGB="rgb(cba6f7)"
+  WALLPAPER="$HOME/Pictures/wallpapers/night.png"
+  # Workspace gradient: lush -> faint purple
+  WS_GRAD=(cba6f7 a88ad4 876eb2 685490 4d3d70 372b52 261e3a)
+  KITTY_OPACITY=0.5
+  DROPDOWN_OPACITY=0.9
+  WOFI_WIN_ALPHA=0.75
+  WOFI_INPUT_ALPHA=0.8
+fi
+
+# Skip wallpaper update if file missing (avoids broken hyprpaper preload)
+[ -f "$WALLPAPER" ] || WALLPAPER=""
+
+# All three gradients (for replacement — any previous theme → current)
+GREEN_GRAD=(a6e3a1 7dba82 5a9963 3d7a48 286835 1d5428 153f1e)
+PURPLE_GRAD=(cba6f7 a88ad4 876eb2 685490 4d3d70 372b52 261e3a)
+BLUE_GRAD=(81b8c9 6a9db0 548298 3f6880 2d5068 1e3a50 122838)
+
+THEME_DIR="$HOME/.config/theme"
+HYPRPANEL_DIR="$HOME/.config/hyprpanel"
+
+# --- 1. colors.conf (sourced by Hyprland) ---
+cat >"$THEME_DIR/colors.conf" <<EOF
+# ${LABEL} Theme — Catppuccin Mocha + deep black backgrounds
+# Sourced by Hyprland. Same hex values used across all components.
+
+\$base       = 0a0a0f
+\$surface    = 141420
+\$surface1   = 1e1e2e
+\$surface2   = 313244
+\$overlay    = 45475a
+\$text       = cdd6f4
+\$subtext    = a6adc8
+\$lavender   = ${SECONDARY}
+\$mauve      = ${PRIMARY}
+\$blue       = 89b4fa
+\$sapphire   = 74c7ec
+\$green      = a6e3a1
+\$yellow     = f9e2af
+\$peach      = fab387
+\$red        = f38ba8
+\$rosewater  = f5e0dc
+
+# Pre-built border colors (Hyprland can't concatenate variable + alpha)
+\$border_active   = ${BORDER_RGB}
+\$border_inactive = rgba(45475aaa)
+EOF
+
+# --- 2. HyprPanel config.json (atomic write: tempfile + os.replace) ---
+python3 -c "
+import json, os, sys, tempfile
+_path = '${HYPRPANEL_DIR}/config.json'
+with open(_path) as f:
+    cfg = json.load(f)
+
+primary_keys = [
+    'theme.bar.buttons.icon',
+    'theme.bar.buttons.workspaces.active',
+    'theme.bar.buttons.volume.icon',
+    'theme.bar.buttons.media.icon',
+    'theme.notification.border',
+    'theme.osd.bar_color',
+    'theme.bar.buttons.notifications.icon',
+]
+secondary_keys = [
+    'theme.bar.buttons.workspaces.occupied',
+]
+yellow_keys = [
+    'theme.bar.buttons.notifications.text',
+]
+
+for k in primary_keys:
+    if k in cfg:
+        cfg[k] = '#${PRIMARY}'
+for k in secondary_keys:
+    if k in cfg:
+        cfg[k] = '#${SECONDARY}'
+for k in yellow_keys:
+    if k in cfg:
+        cfg[k] = '#f9e2af'
+
+fd, _tmp = tempfile.mkstemp(dir=os.path.dirname(_path), prefix='.config.json.')
+with os.fdopen(fd, 'w') as f:
+    json.dump(cfg, f, indent=2)
+os.replace(_tmp, _path)
+"
+
+# --- 3. modules.scss (dropdown border + opacity + workspace gradient) ---
+sed -i \
+  "s/rgba([0-9, ]*, 0\.[0-9]*)/rgba(${RGBA_PRIMARY}, 0.9)/" \
+  "$HYPRPANEL_DIR/modules.scss"
+sed -i \
+  "s/opacity: [0-9.]\+;/opacity: ${DROPDOWN_OPACITY};/" \
+  "$HYPRPANEL_DIR/modules.scss"
+
+# Swap workspace gradient colors (any previous theme → current)
+for i in "${!WS_GRAD[@]}"; do
+  sed -i \
+    "s/#${GREEN_GRAD[$i]}/#${WS_GRAD[$i]}/g;\
+       s/#${PURPLE_GRAD[$i]}/#${WS_GRAD[$i]}/g;\
+       s/#${BLUE_GRAD[$i]}/#${WS_GRAD[$i]}/g" \
+    "$HYPRPANEL_DIR/modules.scss"
+done
+
+# Battery icon accent
+sed -i \
+  "s/\.cmodule-tlp-battery\.module-icon {[^}]*}/\
+.cmodule-tlp-battery.module-icon {\n    color: #${PRIMARY};\n}/" \
+  "$HYPRPANEL_DIR/modules.scss"
+
+# --- 4. wofi style.css ---
+WOFI="$HOME/.config/wofi/style.css"
+# hex: any previous primary → new primary
+sed -i \
+  "s/#cba6f7/#${PRIMARY}/g;\
+   s/#a6d9a8/#${PRIMARY}/g;\
+   s/#81b8c9/#${PRIMARY}/g" \
+  "$WOFI"
+# rgba accents: any previous → new
+sed -i \
+  "s/rgba(203, 166, 247,/rgba(${RGBA_PRIMARY},/g;\
+   s/rgba(166, 217, 168,/rgba(${RGBA_PRIMARY},/g;\
+   s/rgba(129, 184, 201,/rgba(${RGBA_PRIMARY},/g" \
+  "$WOFI"
+# wofi opacity: window background and input background
+sed -i \
+  "s/rgba(10, 10, 15, [0-9.]\+)/rgba(10, 10, 15, ${WOFI_WIN_ALPHA})/" \
+  "$WOFI"
+sed -i \
+  "s/rgba(20, 20, 32, [0-9.]\+)/rgba(20, 20, 32, ${WOFI_INPUT_ALPHA})/" \
+  "$WOFI"
+
+# --- 5. kitty catppuccin-mocha.conf ---
+KITTY_CONF="$HOME/.config/kitty/catppuccin-mocha.conf"
+sed -i \
+  "s/^color5   #[0-9a-f]\{6\}/color5   #${PRIMARY}/" \
+  "$KITTY_CONF"
+sed -i \
+  "s/^color13  #[0-9a-f]\{6\}/color13  #${PRIMARY}/" \
+  "$KITTY_CONF"
+sed -i \
+  "s/^active_tab_background    #[0-9a-f]\{6\}/active_tab_background    #${PRIMARY}/" \
+  "$KITTY_CONF"
+
+# kitty.conf opacity
+KITTY_MAIN="$HOME/.config/kitty/kitty.conf"
+sed -i \
+  "s/^background_opacity [0-9.]\+/background_opacity ${KITTY_OPACITY}/" \
+  "$KITTY_MAIN"
+
+# --- 6. hyprpaper.conf (wallpaper) ---
+HYPRPAPER_CONF="$HOME/.config/hypr/hyprpaper.conf"
+sed -i \
+  "s|^preload = .*|preload = ${WALLPAPER}|" \
+  "$HYPRPAPER_CONF"
+sed -i \
+  "s|^    path = .*|    path = ${WALLPAPER}|" \
+  "$HYPRPAPER_CONF"
+
+# --- 7. hyprlock.conf (lock screen accents + wallpaper) ---
+HYPRLOCK_CONF="$HOME/.config/hypr/hyprlock.conf"
+# Wallpaper path
+sed -i \
+  "s|^\(\s*\)path = .*/wallpapers/.*|\1path = ${WALLPAPER}|" \
+  "$HYPRLOCK_CONF"
+# Accent rgba values (border, greeting, input outer_color)
+sed -i \
+  "s/rgba(203, 166, 247,/rgba(${RGBA_PRIMARY},/g;\
+   s/rgba(166, 217, 168,/rgba(${RGBA_PRIMARY},/g;\
+   s/rgba(129, 184, 201,/rgba(${RGBA_PRIMARY},/g" \
+  "$HYPRLOCK_CONF"
+
+# --- Reload services (skip at login) ---
+if [[ "$NO_RELOAD" == "false" ]]; then
+  hyprctl reload &>/dev/null || true
+
+  # Wallpaper + panel via supervised systemd user units.
+  # Fallback to pkill+hyprctl dispatch only when the unit
+  # isn't registered yet (transition window).
+  systemctl --user restart hyprpaper.service 2>/dev/null || {
+    pkill hyprpaper 2>/dev/null || true
+    sleep 1
+    hyprctl dispatch exec hyprpaper &>/dev/null || true
+  }
+  systemctl --user restart hyprpanel.service 2>/dev/null || {
+    pkill -9 -f 'gjs.*ags' 2>/dev/null || true
+    sleep 2
+    hyprctl dispatch exec hyprpanel &>/dev/null || true
+  }
+
+  # Reload kitty (all instances) — colors + opacity
+  for sock in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/kitty-*; do
+    [ -e "$sock" ] || continue
+    kitty @ --to "unix:$sock" \
+      set-colors "$KITTY_CONF" 2>/dev/null || true
+    kitty @ --to "unix:$sock" \
+      set-background-opacity "$KITTY_OPACITY" 2>/dev/null || true
+  done
+fi
+
+echo "Theme switched to ${MODE} (${LABEL})"
