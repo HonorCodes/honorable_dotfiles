@@ -24,7 +24,7 @@ jobs:
           chmod +x /usr/local/bin/shfmt
 
       - name: Install trivy
-        uses: aquasecurity/setup-trivy@v0.2.0
+        uses: aquasecurity/setup-trivy@v0.2.6
         with:
           version: v0.55.0
 
