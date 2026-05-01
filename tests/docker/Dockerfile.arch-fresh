@@ -1,0 +1,14 @@
+# tests/docker/Dockerfile.arch-fresh
+# Fresh Arch Linux image for smoke-testing install.sh syntax + early phases.
+
+FROM archlinux:latest
+
+RUN pacman -Syu --noconfirm \
+ && pacman -S --noconfirm git sudo base-devel shellcheck shfmt bats curl \
+ && curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+    | sh -s -- -b /usr/local/bin \
+ && useradd -m -G wheel rice \
+ && echo 'rice ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
+
+USER rice
+WORKDIR /home/rice
