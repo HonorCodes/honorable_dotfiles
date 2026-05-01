@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck + shfmt + bats
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck bats
+          curl -sSL -o /usr/local/bin/shfmt \
+            https://github.com/mvdan/sh/releases/download/v3.8.0/shfmt_v3.8.0_linux_amd64
+          chmod +x /usr/local/bin/shfmt
+
+      - name: Install trivy
+        uses: aquasecurity/setup-trivy@v0.2.0
+        with:
+          version: v0.55.0
+
+      - name: Run verify.sh
+        run: ./scripts/verify.sh
+
+      - name: Run bats unit tests
+        run: bats tests/
