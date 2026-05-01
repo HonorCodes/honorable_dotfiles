@@ -1,0 +1,66 @@
+{
+  "wallpaper.enable": false,
+  "bar.layouts": {
+    "*": {
+      "left": [
+        "dashboard",
+        "workspaces"
+      ],
+      "middle": [
+        "windowtitle"
+      ],
+      "right": [
+        "media",
+        "volume",
+        "custom/tlp-battery",
+        "clock",
+        "systray",
+        "notifications"
+      ]
+    }
+  },
+  "theme.bar.transparent": true,
+  "theme.bar.floating": true,
+  "theme.bar.buttons.style": "wave",
+  "theme.bar.buttons.radius": "12px",
+  "theme.font.name": "JetBrainsMono Nerd Font",
+  "theme.font.size": "13px",
+  "theme.bar.buttons.background": "#141420",
+  "theme.bar.buttons.hover": "#1e1e2e",
+  "theme.bar.buttons.text": "#cdd6f4",
+  "theme.bar.buttons.icon": "#cba6f7",
+  "bar.workspaces.numbered_active_indicator": "highlight",
+  "theme.bar.buttons.workspaces.active": "#cba6f7",
+  "theme.bar.buttons.workspaces.available": "#45475a",
+  "theme.bar.buttons.workspaces.occupied": "#b4befe",
+  "theme.bar.buttons.clock.text": "#cdd6f4",
+  "theme.bar.buttons.clock.icon": "#89b4fa",
+  "theme.bar.buttons.volume.text": "#cdd6f4",
+  "theme.bar.buttons.volume.icon": "#cba6f7",
+  "theme.bar.buttons.battery.text": "#cdd6f4",
+  "theme.bar.buttons.battery.icon": "#a6e3a1",
+  "theme.bar.buttons.media.text": "#cdd6f4",
+  "theme.bar.buttons.media.icon": "#cba6f7",
+  "theme.bar.buttons.notifications.text": "#f9e2af",
+  "theme.bar.buttons.notifications.icon": "#cba6f7",
+  "theme.notification.background": "#141420",
+  "theme.notification.text": "#cdd6f4",
+  "theme.notification.border": "#cba6f7",
+  "theme.notification.border_radius": "12px",
+  "theme.osd.bar_color": "#cba6f7",
+  "theme.osd.icon_color": "#cdd6f4",
+  "theme.osd.label_color": "#cdd6f4",
+  "theme.osd.bar_container": "#141420",
+  "bar.clock.format": "%b %d  %H:%M",
+  "bar.media.show_active_only": true,
+  "bar.windowtitle.truncation_size": 30,
+  "bar.battery.hideLabelWhenFull": false,
+  "notifications.position": "top right",
+  "notifications.timeout": 3000,
+  "notifications.autoDismiss": true,
+  "bar.customModules.storage.paths": [
+    "/"
+  ],
+  "scalingPriority": "hyprland",
+  "menus.clock.weather.unit": "imperial"
+}

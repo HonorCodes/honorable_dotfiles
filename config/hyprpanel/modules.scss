@@ -1,0 +1,91 @@
+.notification-card-container {
+    padding-right: 30px;
+    padding-top: 30px;
+}
+
+.dropdown-content {
+    border: 2px solid rgba(203, 166, 247, 0.9);
+    border-radius: 12px;
+    margin: 15px;
+    opacity: 0.9;
+}
+
+/* Per-workspace green gradient: lush -> faint */
+.bar_item_box_visible.workspaces .workspace-button:nth-child(1) label,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(1) label.occupied,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(1) label.active {
+    background-color: #cba6f7;
+    color: #cba6f7;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(1) label.highlight {
+    background-color: #cba6f7;
+    color: #181825;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(2) label,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(2) label.occupied,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(2) label.active {
+    background-color: #a88ad4;
+    color: #a88ad4;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(2) label.highlight {
+    background-color: #a88ad4;
+    color: #181825;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(3) label,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(3) label.occupied,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(3) label.active {
+    background-color: #876eb2;
+    color: #876eb2;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(3) label.highlight {
+    background-color: #876eb2;
+    color: #181825;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(4) label,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(4) label.occupied,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(4) label.active {
+    background-color: #685490;
+    color: #685490;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(4) label.highlight {
+    background-color: #685490;
+    color: #181825;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(5) label,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(5) label.occupied,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(5) label.active {
+    background-color: #4d3d70;
+    color: #4d3d70;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(5) label.highlight {
+    background-color: #4d3d70;
+    color: #181825;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(6) label,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(6) label.occupied,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(6) label.active {
+    background-color: #372b52;
+    color: #372b52;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(6) label.highlight {
+    background-color: #372b52;
+    color: #cdd6f4;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(n+7) label,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(n+7) label.occupied,
+.bar_item_box_visible.workspaces .workspace-button:nth-child(n+7) label.active {
+    background-color: #261e3a;
+    color: #261e3a;
+}
+.bar_item_box_visible.workspaces .workspace-button:nth-child(n+7) label.highlight {
+    background-color: #261e3a;
+    color: #cdd6f4;
+}
+
+.cmodule-tlp-battery.module-icon {
+    color: #cba6f7;
+}
+
+.cmodule-tlp-battery.module-label {
+    color: #cdd6f4;
+}
