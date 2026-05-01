@@ -1,53 +1,58 @@
 #!/usr/bin/env bats
-# Tests for lib/wallpapers.sh against a local HTTP fixture.
+# Tests for lib/wallpapers.sh against fake bundle dirs.
 
 setup() {
   cd "$BATS_TEST_DIRNAME/.."
   TMP="$(mktemp -d)"
-  PORT=$((10000 + RANDOM % 50000))
-  source <(
-    cat <<'STUB'
+  source <(cat <<'STUB'
 info() { :; }
 ok()   { :; }
-warn() { :; }
-err()  { echo "ERR: $*" >&2; }
-ask_yn() { return 0; }
+warn() { echo "WARN: $*" >&2; }
 STUB
-  )
+)
   source lib/wallpapers.sh
 
-  mkdir -p "$TMP/served"
-  echo -n "good payload" >"$TMP/served/good.png"
-  echo -n "bad payload" >"$TMP/served/bad.png"
-  (cd "$TMP/served" && python3 -m http.server "$PORT") >/dev/null 2>&1 &
-  HTTP_PID=$!
-  sleep 0.3
+  mkdir -p "$TMP/repo/wallpapers"
+  echo -n "midnight bytes" > "$TMP/repo/wallpapers/midnight.png"
+  echo -n "day bytes"      > "$TMP/repo/wallpapers/day.png"
+  echo -n "night bytes"    > "$TMP/repo/wallpapers/night.png"
 }
 
 teardown() {
-  kill "$HTTP_PID" 2>/dev/null || true
   rm -rf "$TMP"
 }
 
-@test "fetch_wallpapers succeeds when sha matches" {
-  good_sha="$(printf 'good payload' | sha256sum | awk '{print $1}')"
-  cat >"$TMP/manifest.txt" <<EOF2
-midnight  http://localhost:$PORT/good.png  $good_sha
-EOF2
-  mkdir -p "$TMP/repo/wallpapers"
-  mv "$TMP/manifest.txt" "$TMP/repo/wallpapers/manifest.txt"
-  run fetch_wallpapers "$TMP/repo" "$TMP/dest"
+@test "install_wallpapers copies all three modes" {
+  run install_wallpapers "$TMP/repo" "$TMP/dest"
   [ "$status" -eq 0 ]
   [ -f "$TMP/dest/midnight.png" ]
+  [ -f "$TMP/dest/day.png" ]
+  [ -f "$TMP/dest/night.png" ]
+  [ "$(cat "$TMP/dest/midnight.png")" = "midnight bytes" ]
 }
 
-@test "fetch_wallpapers retries on sha mismatch" {
-  wrong_sha="0000000000000000000000000000000000000000000000000000000000000000"
-  cat >"$TMP/manifest.txt" <<EOF2
-day  http://localhost:$PORT/bad.png  $wrong_sha
-EOF2
-  mkdir -p "$TMP/repo/wallpapers"
-  mv "$TMP/manifest.txt" "$TMP/repo/wallpapers/manifest.txt"
-  run fetch_wallpapers "$TMP/repo" "$TMP/dest"
+@test "install_wallpapers is idempotent on identical files" {
+  install_wallpapers "$TMP/repo" "$TMP/dest"
+  before="$(stat -c %Y "$TMP/dest/midnight.png")"
+  sleep 1
+  install_wallpapers "$TMP/repo" "$TMP/dest"
+  after="$(stat -c %Y "$TMP/dest/midnight.png")"
+  [ "$before" = "$after" ]
+}
+
+@test "install_wallpapers skips missing source with warning" {
+  rm "$TMP/repo/wallpapers/day.png"
+  run install_wallpapers "$TMP/repo" "$TMP/dest"
   [ "$status" -eq 0 ]
+  [ -f "$TMP/dest/midnight.png" ]
+  [ ! -f "$TMP/dest/day.png" ]
+  [ -f "$TMP/dest/night.png" ]
+  echo "$output" | grep -q "WARN: bundled wallpaper missing"
+}
+
+@test "install_wallpapers overwrites differing destination" {
+  echo -n "stale content" > "$TMP/dest/midnight.png" 2>/dev/null || \
+    { mkdir -p "$TMP/dest"; echo -n "stale content" > "$TMP/dest/midnight.png"; }
+  install_wallpapers "$TMP/repo" "$TMP/dest"
+  [ "$(cat "$TMP/dest/midnight.png")" = "midnight bytes" ]
 }
