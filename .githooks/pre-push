@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# .githooks/pre-push — runs verify.sh before allowing push.
+# Activate locally with:  git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/scripts/verify.sh"
